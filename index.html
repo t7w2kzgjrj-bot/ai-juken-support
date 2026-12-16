@@ -1,0 +1,198 @@
+%%html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>長崎大学 過去問演習講座 | 学習管理システム</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX (非同期・フォールバック付き) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.katexReady=true; if(window.refreshMath) window.refreshMath();"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="if(window.refreshMath) window.refreshMath();"></script>
+  <!-- PDF.js (非同期・フォールバック付き) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onload="if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}"></script>
+
+  <style>
+    :root {
+      --toshin-green: #00896B;
+      --toshin-dark: #006B53;
+      --toshin-light: #E6F4F1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+      background-color: #f1f5f4;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-exam {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+    }
+    .bg-toshin { background-color: var(--toshin-green); }
+    .bg-toshin-dark { background-color: var(--toshin-dark); }
+    .bg-toshin-light { background-color: var(--toshin-light); }
+    .text-toshin { color: var(--toshin-green); }
+    .border-toshin { border-color: var(--toshin-green); }
+    .hover\:bg-toshin-dark:hover { background-color: var(--toshin-dark); }
+
+    /* テーブル横スクロール＆左列固定 */
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .exam-matrix th, .exam-matrix td {
+      border: 1px solid #cbd5e1;
+    }
+    .sticky-col-head {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background-color: #e2e8f0;
+    }
+    .sticky-col-cell {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #f8fafc;
+    }
+
+    /* 数式フォールバック用CSS（KaTeX未読込時でも美しい分数・上付き・下付きを維持） */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.9em;
+      line-height: 1.1;
+    }
+    .math-frac > span:first-child {
+      border-bottom: 1px solid currentColor;
+      padding: 0 3px 1px;
+    }
+    .math-frac > span:last-child {
+      padding: 1px 3px 0;
+    }
+    .katex-display {
+      margin: 0.7em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    /* 大学入試答案用紙風の罫線デザイン */
+    .answer-paper {
+      background-color: #fffef9;
+      border: 2px solid #334155;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+    /* B4/A4試験問題冊子風の枠組み */
+    .exam-booklet-page {
+      background-color: #ffffff;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-enter {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- メインコンテナ -->
+  <div id="app" class="flex-1 flex flex-col">
+    <div style="background:#00896B;color:#fff;padding:14px 16px;font-weight:bold;">
+      長崎大学 過去問演習講座 学習管理システム
+    </div>
+    <div style="padding:32px 16px;text-align:center;color:#475569;font-size:14px;">
+      学習画面を準備しています...
+    </div>
+  </div>
+
+  <!-- モーダル用コンテナ -->
+  <div id="modal-root"></div>
+
+  <!-- 令和8年度 (2026年) -->
+  <template id="tpl-math-model">
+    <div class="space-y-7 text-gray-900 leading-relaxed">
+      <div class="border-b-2 border-toshin pb-1.5 font-bold text-base sm:text-lg text-toshin">第 4 問　模範答案</div>
+      <div class="space-y-2">
+        <p class="font-bold">【(1) 解答】</p>
+        <p>$P(x)=x^2+ax+b$ に $x^2$ を代入すると、 $P(x^2)=x^4+ax^2+b$。 これを $P(x)=x^2+ax+b$ で割ると、 商 $Q(x)=x^2-ax+a^2+a-b$、 余り $R(x)=-a(a^2+a-2b)x - b(a^2+a-b-1)$ となる。 $P(x^2)$ が $P(x)$ で割り切れる必要十分条件は、 余り $R(x)$ が恒等的に $0$ となることである。 すなわち、 $-a(a^2+a-2b)=0$ かつ $-b(a^2+a-b-1)=0$ である。 $a \neq 0, b \neq 0$ の仮定より、 $a^2+a-2b=0 \
+\cdots ①$、 $a^2+a-b-1=0 \ \cdots ②$ となり、 ②-① より $b=1$ を得る。 ①に代入して $a^2+a-2=0 \iff (a+2)(a-1)=0$ より $a=-2, 1$ となる。 これは $a \neq 0, b \neq 0$ を満たす。 よって、 $(a, b) = (-2, 1), (1, 1)$ である。</p>
+        <p class="font-bold">【(2) 解答】</p>
+        <p>与式を展開して整理すると、 $a_{n+1} + (n+1)\alpha + \beta = -(a_n + n\alpha + \beta) \iff a_{n+1} = -a_n - (2n+1)\alpha - 2\beta$。 元の漸化式 $a_{n+1} = -a_n + 4n$ と係数を比較して、 $-2\alpha = 4 \iff \alpha = -2$。 また $-\alpha - 2\beta = 0 \iff 2 - 2\beta = 0 \iff \beta = 1$。 よって、 $\alpha = -2, \beta = 1$ である。 漸化式は $a_{n+1} - 2(n+1) + 1 = -(a_n - 2n + 1)$ と変形でき、 数列 $b_n = a_n - 2n + 1$ は初項 $b_1 = a_1 - 2 + 1 = 4$、 公比 $-1$ の等比数列となる。 よって $b_n = 4(-1)^{n-1}$。 ゆえに $a_n = 4(-1)^{n-1} + 2n - 1$ である。</p>
+        <p class="font-bold">【(3)-(A) 解答】</p>
+        <p>$z = x + yi$ とおくと、 $|z+\bar{z}| + |z-\bar{z}| \leqq 2 \iff |2x| + |2yi| \leqq 2 \iff |x| + |y| \leqq 1$。 これは頂点 $(1,0), (0,1), (-1,0), (0,-1)$ を結ぶ正方形の周および内部を表す。 $A(1,1)$ からの距離 $|z-(1+i)|$ は、 最も遠い頂点 $(-1,0)$ または $(0,-1)$ のときに最大値 $\sqrt{2^2+1^2} = \sqrt{5}$。 最も近い第1象限の辺 $x+y=1 \ (0 \leqq x \leqq 1)$ への垂線の足 $(1/2, 1/2)$ のときに最小値 $\frac{|1/2+1/2-1|}{\sqrt{1^2+1^2}} = \frac{\sqrt{2}}{2}$ となる。</p>
+        <p class="font-bold">【(3)-(B) 解答】</p>
+        <p>$a=-1$ のとき、 判別式 $D/4 = a^2 - a = 1 - (-1) = 2 > 0$ より、 異なる2つの実数解をもつので $X=2$（確率 $1/6$）。 $a=0$ のとき、 $1=0$ となり実数解なしで $X=0$（確率 $2/6=1/3$）。 $a=1$ のとき、 $(x-1)^2=0$ より重解で $X=1$（確率 $3/6=1/2$）。 よって、 期待値 $E(X) = 0 \cdot \frac{1}{3} + 1 \cdot \frac{1}{2} + 2 \cdot \frac{1}{6} = \frac{5}{6}$。 分散 $V(X) = E(X^2) - \{E(X)\}^2 = (0^2 \cdot \frac{1}{3} + 1^2 \cdot \frac{1}{2} + 2^2 \cdot \frac{1}{6}) - \frac{25}{36} = \frac{7}{6} - \frac{25}{36} = \frac{17}{36}$ である。</p>
+      </div>
+      <div class="border-b-2 border-toshin pb-1.5 font-bold text-base sm:text-lg text-toshin">第 5 問　模範答案</div>
+      <div class="space-y-2">
+        <p><strong>【(1) 解答】</strong> $f'(x) = \frac{-x(x-6)}{(x^2-2x+6)^2}$。 増減表より $x=0$ で極小値 $f(0) = -1/2$、 $x=6$ で極大値 $f(6) = 1/10$。 $\lim_{x \to \pm\infty} f(x) = 0$ より、 最大値は $1/10$ ($x=6$)、 最小値は $-1/2$ ($x=0$) となる。<br/>
+        <strong>【(2) 解答】</strong> 区間を分けると $\int_{1-a}^{1+a} |e^x-1|dx = \int_{1-a}^0 (1-e^x)dx + \int_0^{1+a}(e^x-1)dx = e^{1+a} + e^{1-a} - 4$。 これを $g(a)$ とおくと $g'(a) = e^{1-a}(e^{2a}-1) > 0$ ($a \geqq 1$)。 よって $a=1$ のとき最小値 $e^2 - 3$ をとる。<br/>
+        <strong>【(3) 解答】</strong> 数学的帰納法により $(\sin x)^{(n)} = \sin(x + \frac{n\pi}{2})$ を示し、 これより $(\sin x)^{(n+4)} = \sin(x + \frac{n\pi}{2} + 2\pi) = (\sin x)^{(n)}$ となる。</p>
+      </div>
+      <div class="border-b-2 border-toshin pb-1.5 font-bold text-base sm:text-lg text-toshin">第 6 問　模範答案</div>
+      <div class="space-y-2">
+        <p><strong>【(1) 解答】</strong> 接線 $l_1: y=abx$、 $l_2: y=a(a-b)(x-a)$、 $l_3: y=b(b-a)(x-b)$。<br/>
+        <strong>【(2) 解答】</strong> $S_1 - S_2 = \int_0^b f(x)dx = \frac{1}{12}b^3(2a-b)$。 よって $b > 2a$ のとき $S_1 < S_2$、 $b=2a$ のとき $S_1=S_2$、 $b < 2a$ のとき $S_1 > S_2$。<br/>
+        <strong>【(3) 解答】</strong> $b=2a$ のとき、 交点 $D(a/3, 2a^3/3)$、 $E(5a/3, -2a^3/3)$ より 四角形の面積 $T = \frac{4}{3}a^4$。 一方 $S_1+S_2 = \frac{1}{2}a^4$。 よって $\frac{S_1+S_2}{T} = \frac{3}{8}$。<br/>
+        <strong>【(4) 解答】</strong> 直線 $m$ は線分 $BE$ と交点 $F(11a/8, a^3/4)$ で交わる。 原点と $F$ を通る直線 $m: y = \frac{2}{11}a^2 x$ である。</p>
+      </div>
+      <div class="border-b-2 border-toshin pb-1.5 font-bold text-base sm:text-lg text-toshin">第 7 問　模範答案</div>
+      <div class="space-y-2">
+        <p><strong>【(1) 解答】</strong> $DA^2=DB^2=DC^2$ より 中心 $D(2, 0, 3)$、 半径 $R=3$。<br/>
+        <strong>【(2) 解答】</strong> $\vec{DH} = (-t+2, s+t+1, -s+3)$（$b=3$ の場合、第3成分は $-s+3$ 又は $-s+2$）。<br/>
+        <strong>【(3) 解答】</strong> $\vec{DH} \cdot \vec{AB}=0$ かつ $\vec{DH} \cdot \vec{AC}=0$ より $s=1/3, t=1/3$。 $\vec{DH} = (5/3, 5/3, 5/3)$。<br/>
+        <strong>【(4) 解答】</strong> 中心と平面の距離 $h = |\vec{DH}| = \frac{5\sqrt{3}}{3}$。 切断された体積は $V_1 = (18 + \frac{280\sqrt{3}}{27})\pi$、 $V_2 = (18 - \frac{280\sqrt{3}}{27})\pi$ となる。</p>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-math-exp">
+    <div class="space-y-4 text-gray-800 leading-relaxed">
+      <div class="bg-emerald-50 border-l-4 border-toshin p-4 rounded-r-lg">
+        <p class="font-bold text-toshin mb-1">令和8年度 数学 攻略ポイント</p>
+        <p class="text-sm">第4問(1)は、余りが恒等的に0になる条件から文字式を整理する際、割り算の前提条件として「$a \neq 0, b \neq 0$」を記述の最初で必ず宣言することが部分点確保の必須条件です。第5問の関数は極限の論述（特に関数無限遠での収束性）を明確に論理立てて記載しましょう。</p>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-physics-model">
+    <div class="space-y-6 text-gray-900 leading-relaxed">
+      <div class="border-b-2 border-toshin pb-1 font-bold text-base text-toshin">第 1 問（力学） 模範答案</div>
+      <div class="space-y-2">
+        <p><strong>Ⅰ (1)</strong> $a_1 = g(\sin\theta - \mu'\cos\theta)$　<strong>(2)</strong> $v_1 = \sqrt{\frac{2a_1 h}{\sin\theta}}$　<strong>(3)</strong> $L = \frac{v_1^2}{2\mu' g}$　<strong>(4)</strong> $\mu' = \frac{\sin\theta}{4\sin\theta + \cos\theta}$<br/>
+        <strong>Ⅱ (5)</strong> $\vec{OG} = (d/4, d/4)$　<strong>(6)</strong> $A(d/\sqrt{2}, -d/\sqrt{2}), B(-d/\sqrt{2}, -d/\sqrt{2}), G(0, -\sqrt{2}d/4)$<br/>
+        <strong>Ⅲ (7)</strong> $N_A = (m - \frac{3}{4}M)g, N_B = \frac{7}{4}Mg$　<strong>(8)</strong> $m_{\max} = \frac{3}{4}M$</p>
+      </div>
+      <div class="border-b-2 border-toshin pb-1 font-bold text-base text-toshin">第 2 問（電磁気） 模範答案</div>
+      <div class="space-y-2">
+        <p><strong>Ⅰ (ア)</strong> $C_0 = \frac{\varepsilon_0 S}{d}$　<strong>(イ)</strong> $C = \frac{2\varepsilon_0 \varepsilon_r S}{d(1+\varepsilon_r)}$　<strong>(ウ)</strong> (d)　<strong>(エ)</strong> $\frac{2\varepsilon_r}{1+\varepsilon_r}$ 倍<br/>
+        <strong>Ⅱ (オ)</strong> $I_1 = \frac{v_1 B L \cos\theta_1}{R}$、 向き: (a)　<strong>(カ)</strong> $v_1 = \frac{(mg\sin\theta_1 - Mg)R}{(BL\cos\theta_1)^2}$　<strong>(キ)</strong> $P = (mg\sin\theta_1 - Mg)v_1$　<strong>(ク)</strong> $v_2 = \frac{(Mg - mg\sin\theta_2)R}{(BL\cos\theta_2)^2}$</p>
+      </div>
+      <div class="border-b-2 border-toshin pb-1 font-bold text-base text-toshin">第 3 問（波動・光学） 模範答案</div>
+      <div class="space-y-2">
+        <p><strong>Ⅰ (a)</strong> $f_0 = \frac{V}{2L}$　<strong>(b)</strong> $\frac{f_A}{f_B} = \frac{V+v_P}{V-v_P}$　<strong>(c)</strong> $\Delta f = \frac{2v_P}{V}f_0$<br/>
+        <strong>Ⅱ (d)</strong> $b=f_A$　<strong>(e)</strong> $c = \frac{f_C(a-b)}{a-b-f_C}$　<strong>(f)</strong> $d = \frac{2r_C(a-b)}{a-b-f_C}$　<strong>(g)</strong> $y_1 = \frac{L}{d}\lambda$</p>
+      </div>
+      <div class="border-b-2 border-toshin pb-1 font-bold text-base text-toshin">第 4 問（熱・原子） 模範答案</div>
+      <div class="space-y-2">
+        <p><strong>Ⅰ (あ)</strong> $\frac{n_A}{n_B} = \frac{a}{b}$　<strong>(い)</strong> $r = \frac{a}{a+b}$　<strong>(う)</strong> $\frac{T}{T_B} = \frac{3ab+5b}{3a+5b}$<br/>
+        <strong>Ⅱ (え)</strong> 同位体　<strong>(か)</strong> $^{14}_{7}\mathrm{N} + ^{1}_{0}\mathrm{n} \to ^{3}_{1}\mathrm{H} + ^{12}_{6}\mathrm{C}$　<strong>(き)</strong> $\beta^-$ 崩壊、 $^{3}_{2}\mathrm{He}$ が生成　<strong>(く)</strong> $12.5\%$</p>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-physics-exp">
+    <div class="space-y-4 text-gray-800 leading-relaxed">
+      <div class="bg-emerald-50 border-l-4 border-toshin p-4 rounded-r-lg">
+        <p class=
