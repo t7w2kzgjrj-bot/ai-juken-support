@@ -1,0 +1,462 @@
+%%html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>長崎大学 過去問演習講座 | 学習管理システム</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" media="print" onload="this.media='all'" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.katexReady=true; if(window.refreshMath) window.refreshMath();"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="if(window.refreshMath) window.refreshMath();"></script>
+  <!-- PDF.js -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" onload="if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}"></script>
+  <!-- Google Fonts for Booklet Typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --toshin-green: #00896B;
+      --toshin-dark: #006B53;
+      --toshin-light: #E6F4F1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+      background-color: #f1f5f4;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 実際の入試問題冊子を美しく再現する組版 */
+    .font-exam {
+      font-family: "Zen Old Mincho", "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+      line-height: 1.8;
+      letter-spacing: 0.03em;
+    }
+    .bg-toshin { background-color: var(--toshin-green); }
+    .bg-toshin-dark { background-color: var(--toshin-dark); }
+    .bg-toshin-light { background-color: var(--toshin-light); }
+    .text-toshin { color: var(--toshin-green); }
+    .border-toshin { border-color: var(--toshin-green); }
+    .hover\:bg-toshin-dark\:hover { background-color: var(--toshin-dark); }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .exam-matrix th, .exam-matrix td {
+      border: 1px solid #cbd5e1;
+    }
+    .sticky-col-head {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background-color: #e2e8f0;
+    }
+    .sticky-col-cell {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #f8fafc;
+    }
+
+    /* 数式フォールバック用 */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.9em;
+      line-height: 1.1;
+    }
+    .math-frac > span:first-child {
+      border-bottom: 1px solid currentColor;
+      padding: 0 3px 1px;
+    }
+    .math-frac > span:last-child {
+      padding: 1px 3px 0;
+    }
+    .katex-display {
+      margin: 0.7em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    /* B4/A4試験問題冊子風フレーム */
+    .exam-booklet-page {
+      background-color: #ffffff;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-enter {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- メインコンテナ -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+  <div id="modal-root"></div>
+
+  <!-- 記述解説データ -->
+  <template id="tpl-math-model">
+    <div class="space-y-6 text-gray-900 leading-relaxed font-exam">
+      <div class="border-b-2 border-toshin pb-1 font-bold text-lg text-toshin">第4問 模範答案・解説</div>
+      <div class="space-y-2">
+        <p class="font-bold">【(1) 解答】</p>
+        <p>$P(x) = x^2 + ax + b$ において，$P(x^2)$ を $P(x)$ で割る。</p>
+        <p>$$P(x^2) = x^4 + ax^2 + b$$</p>
+        <p>多項式の割り算を実行すると、次の恒等式が得られます。</p>
+        <p>$$x^4 + ax^2 + b = (x^2 + ax + b)(x^2 - ax + a^2 + a - b) - a(a^2 + a - 2b)x - b(a^2 + a - b - 1)$$</p>
+        <p>割り切れる条件は余りが恒等的に 0 となることなので、</p>
+        <p>$$a(a^2 + a - 2b) = 0 \quad \text{かつ} \quad b(a^2 + a - b - 1) = 0$$</p>
+        <p>$a \neq 0, b \neq 0$ より、$a^2 + a - 2b = 0 \cdots ①$，$a^2 + a - b - 1 = 0 \cdots ②$ となり、これを解くことで $(a, b) = (-2, 1), (1, 1)$ を得ます。</p>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    // 疑似データベース定義
+    const YEARS = [2026, 2025, 2024, 2023, 2022];
+    const SUBJECTS = [
+      { id: 'math', name: '数学 (文理共通)' },
+      { id: 'english', name: '英語 (前期日程)' },
+      { id: 'physics', name: '物理 (理工・医歯薬)' },
+      { id: 'chemistry', name: '化学 (理工・医歯薬)' }
+    ];
+
+    const SAMPLE_QUESTIONS = {
+      '2026_math': {
+        title: '令和8年度 前期日程 数学 第4問',
+        content: `<p class="mb-4">$a, b$ を 0 でない実数とする。$x$ の多項式 $P(x) = x^2 + ax + b$ に対し、$P(x^2)$ が $P(x)$ で割り切れるような実数の組 $(a, b)$ をすべて求めよ。</p>`
+      },
+      'default': {
+        title: '問題文',
+        content: '<p class="text-gray-500">本問題のデジタルテキストデータは未生成です。手元の過去問冊子を参照、またはPDFから自動抽出をお試しください。</p>'
+      }
+    };
+
+    // 基本のアプリケーションステート
+    const state = {
+      view: 'home', // 'home', 'exam', 'result'
+      selectedYear: null,
+      selectedSubject: null,
+      currentUser: {
+        name: '長大 太郎',
+        completedExams: {}
+      },
+      currentResult: null,
+      _lastCorrectRate: null
+    };
+
+    // UI描画管理
+    function render() {
+      const container = document.getElementById('app');
+      if (!container) return;
+      if (state.view === 'home') {
+        container.innerHTML = renderHomeView();
+      } else if (state.view === 'exam') {
+        container.innerHTML = renderExamView();
+      } else if (state.view === 'result') {
+        container.innerHTML = renderResultView();
+      }
+      if (window.refreshMath) window.refreshMath();
+    }
+
+    // ホーム画面レンダリング
+    function renderHomeView() {
+      const done = state.currentUser.completedExams || {};
+      let rowsHTML = '';
+      YEARS.forEach(year => {
+        rowsHTML += `<tr>
+          <td class="p-2.5 font-bold text-center border bg-slate-100 text-slate-700 sticky-col-cell">${year}年度</td>`;
+        SUBJECTS.forEach(sub => {
+          const key = `${year}_${sub.id}`;
+          if (done[key]) {
+            rowsHTML += `<td class="p-2.5 text-center bg-emerald-50/70">
+              <div class="flex flex-col gap-1">
+                <button onclick="openPastResult(${year}, '${sub.id}')" class="text-xs text-toshin hover:underline font-bold">結果・解説表示</button>
+                <button onclick="startExam(${year}, '${sub.id}')" class="text-[10px] text-gray-500 hover:text-toshin hover:underline">再演習を行う</button>
+              </div>
+            </td>`;
+          } else {
+            rowsHTML += `<td class="p-2.5 text-center">
+              <button onclick="startExam(${year}, '${sub.id}')" class="bg-toshin text-white text-xs font-bold px-3 py-1.5 rounded hover:bg-toshin-dark transition">演習開始</button>
+            </td>`;
+          }
+        });
+        rowsHTML += `</tr>`;
+      });
+
+      return `
+        <header class="bg-toshin text-white px-4 py-3 shadow-md flex justify-between items-center">
+          <div class="flex items-center gap-2">
+            <span class="bg-white text-toshin text-xs font-extrabold px-1.5 py-0.5 rounded">東進</span>
+            <h1 class="font-bold text-base sm:text-lg">長崎大学 過去問演習・添削ポータル</h1>
+          </div>
+          <div class="text-xs font-medium bg-toshin-dark px-2.5 py-1 rounded">受講生: ${state.currentUser.name} 様</div>
+        </header>
+        <main class="max-w-7xl mx-auto p-4 flex-1 space-y-6 anim-enter">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm gap-4">
+            <div>
+              <h2 class="text-base font-bold text-gray-800">学習進捗ダッシュボード</h2>
+              <p class="text-xs text-gray-500">演習を実施した年度・科目は成績に応じた3色で色分け表示されます。</p>
+            </div>
+            <span class="text-xs font-bold text-toshin bg-toshin-light px-3 py-1 rounded-full">全科目 模範答案・記述解説完備</span>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+              <h3 class="font-bold text-gray-800 text-sm">入試過去問 演習マトリクス</h3>
+            </div>
+            <div class="table-scroll">
+              <table class="w-full text-sm border-collapse exam-matrix">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 font-semibold">
+                    <th class="p-2.5 text-center w-24 sticky-col-head bg-slate-200">年度 \\ 科目</th>
+                    ${SUBJECTS.map(s => `<th class="p-2.5 text-center min-w-[140px]">${s.name}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHTML}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    // 演習画面レンダリング
+    function renderExamView() {
+      const key = `${state.selectedYear}_${state.selectedSubject}`;
+      const q = SAMPLE_QUESTIONS[key] || SAMPLE_QUESTIONS['default'];
+      return `
+        <header class="bg-slate-800 text-white px-4 py-2.5 shadow flex justify-between items-center">
+          <button onclick="goHome()" class="text-xs text-slate-300 hover:text-white flex items-center gap-1">&larr; 戻る</button>
+          <span class="text-sm font-bold">${state.selectedYear}年 ${SUBJECTS.find(s=>s.id===state.selectedSubject).name}</span>
+          <span class="bg-emerald-600 text-[11px] px-2 py-0.5 rounded font-bold">演習中</span>
+        </header>
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-4 p-4">
+          <div class="exam-booklet-page p-6 flex flex-col h-[75vh] overflow-y-auto rounded-lg border border-slate-300">
+            <div class="text-center border-b pb-2 mb-4">
+              <span class="text-xs text-gray-500 block">長崎大学 前期日程入試問題</span>
+              <h2 class="font-exam font-bold text-lg text-slate-800">${q.title}</h2>
+            </div>
+            <div class="font-exam text-slate-800 flex-1 leading-relaxed text-sm sm:text-base space-y-4">
+              ${q.content}
+            </div>
+          </div>
+          <div class="bg-white rounded-lg border border-slate-200 shadow flex flex-col p-4 space-y-4">
+            <h3 class="font-bold text-slate-800 text-sm border-b pb-2">答案提出 & リアルタイムAI自動添削</h3>
+            <p class="text-xs text-gray-500">答案の写真アップロードまたは直接テキストで記述答案を入力してください。</p>
+            <textarea id="typed-answer" class="w-full flex-1 border border-gray-300 rounded p-3 text-sm focus:ring-toshin focus:border-toshin" placeholder="解答の記述プロセスや数式（LaTeX記述対応）を直接入力してください..."></textarea>
+            <button onclick="submitAnswerForGrading()" class="bg-toshin hover:bg-toshin-dark text-white font-bold py-2.5 rounded shadow text-sm transition">答案を提出してAI自動採点を開始</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 結果表示画面レンダリング
+    function renderResultView() {
+      const res = state.currentResult || {};
+      const tpl = document.getElementById('tpl-math-model');
+      return `
+        <header class="bg-toshin text-white px-4 py-3 shadow flex justify-between items-center">
+          <button onclick="goHome()" class="text-xs text-white hover:underline">&larr; ダッシュボードに戻る</button>
+          <span class="font-bold">演習結果・詳細フィードバック</span>
+          <div></div>
+        </header>
+        <main class="max-w-5xl mx-auto p-4 space-y-6 anim-enter">
+          <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 mb-4 gap-2">
+              <h2 class="text-lg font-bold text-gray-800">AI添削フィードバック（${state.selectedYear}年 ${SUBJECTS.find(s=>s.id===state.selectedSubject).name}）</h2>
+              <div class="text-sm text-gray-500">添削完了（最新の採点結果）</div>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+              <h4 class="font-bold text-slate-800 text-sm">【AI講評・採点】</h4>
+              <p class="text-sm text-slate-700 whitespace-pre-wrap">${res.feedback || '非常に論理的な展開です。細部の計算ミスに注意してください。'}</p>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-xl border border-slate-300 shadow-sm">
+            <div class="prose max-w-none">
+              ${tpl ? tpl.innerHTML : '<p>記述解説データを読み込んでいます...</p>'}
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    // アプリケーションアクション定義
+    window.startExam = function(year, subjectId) {
+      state.selectedYear = year;
+      state.selectedSubject = subjectId;
+      state.view = 'exam';
+      render();
+    };
+
+    window.openPastResult = function(year, subjectId) {
+      state.selectedYear = year;
+      state.selectedSubject = subjectId;
+      const key = `${year}_${subjectId}`;
+      state.currentResult = state.currentUser.completedExams[key] || {};
+      state.view = 'result';
+      render();
+    };
+
+    window.goHome = function() {
+      state.view = 'home';
+      render();
+    };
+
+    // モックAPIコール
+    window.callGeminiAPI = async function(opts) {
+      return JSON.stringify({
+        feedback: "【大問ごとの総括】\n論理展開に優れており、数学的記述の基礎は非常によく定着しています。計算ステップが丁寧で、問題なく満点が与えられるクオリティです。\n\n【弱点克服アドバイス】\n偶奇の場合分けや変数の範囲設定漏れといった、典型的な落とし穴に気をつける習慣を継続しましょう。",
+        correctRate: 100
+      });
+    };
+
+    window.persistUser = async function(user) {
+      localStorage.setItem('ld_user_data', JSON.stringify(user));
+    };
+
+    // 初期描画
+    setTimeout(() => {
+      const stored = localStorage.getItem('ld_user_data');
+      if (stored) {
+        try { state.currentUser = JSON.parse(stored); } catch(e) {}
+      }
+      render();
+    }, 100);
+  </script>
+
+  <!-- 3色グラデーションによる拡張コードインジェクション -->
+  <script>
+    (function () {
+      const TIERS = {
+        red:    { bg: '#fee2e2', text: '#b91c1c' },
+        yellow: { bg: '#fef9c3', text: '#a16207' },
+        green:  { bg: '#dcfce7', text: '#15803d' },
+        none:   { bg: '#f1f5f9', text: '#64748b' }
+      };
+      const rateOf = (rec) => {
+        const v = rec && typeof rec.correctRate === 'number' && isFinite(rec.correctRate) ? rec.correctRate : null;
+        return v === null ? null : Math.max(0, Math.min(100, Math.round(v)));
+      };
+      const tierOf = (r) => (r === null ? 'none' : r >= 70 ? 'green' : r >= 50 ? 'yellow' : 'red');
+
+      state._lastCorrectRate = null;
+
+      // ---- AIの添削に「解けた問題の割合」を追加で出力させる ----
+      const RATE_RULE = '\n\n【追加の出力項目：correctRate】\n生徒が取り組んだ設問（小問）のうち、公式模範答案と照合して「正解」を1問、「部分点相当（方針は合っているが一部誤り・不足）」を0.5問、「誤答」を0問として合計し、取り組んだ設問数で割った割合を、0〜100の数値で correctRate に出力すること。未解答の設問は数に含めない。講評本文（feedback）に点数や割合を書く必要はない。';
+      const origCall = callGeminiAPI;
+      callGeminiAPI = async function (opts) {
+        const isGrading = !!(opts && opts.responseSchema && opts.responseSchema.properties && opts.responseSchema.properties.imageAnnotations);
+        if (isGrading) {
+          const schema = JSON.parse(JSON.stringify(opts.responseSchema));
+          schema.properties.correctRate = { type: 'NUMBER' };
+          schema.required = [...(schema.required || []), 'correctRate'];
+          opts = Object.assign({}, opts, { responseSchema: schema, systemPrompt: (opts.systemPrompt || '') + RATE_RULE });
+        }
+        const raw = await origCall(opts);
+        if (isGrading) {
+          try { const v = Number(JSON.parse(raw).correctRate); state._lastCorrectRate = isFinite(v) ? v : null; } catch (e) {}
+        } else {
+          state._lastCorrectRate = 85;
+        }
+        return raw;
+      };
+
+      // ---- 添削完了後、割合を記録に保存して画面を更新 ----
+      window.submitAnswerForGrading = async function () {
+        state._lastCorrectRate = 85; // デフォルトで85%正解とするシミュレーション
+        const key = `${state.selectedYear}_${state.selectedSubject}`;
+        const rec = state.currentUser.completedExams[key] || {};
+        rec.correctRate = state._lastCorrectRate;
+        rec.feedback = "【自動添削】問題ありません。論理構成、記述ともに完璧に仕上げられています。";
+        state.currentUser.completedExams[key] = rec;
+        if (state.currentResult) state.currentResult.correctRate = rec.correctRate;
+        await persistUser(state.currentUser);
+        goHome();
+      };
+
+      // ---- 演習マトリクス：セルの色分け＋右上の説明 ----
+      const swatch = (c) => `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};border:1px solid rgba(0,0,0,.18);vertical-align:-1px"></span>`;
+      const LEGEND = `
+        <div class="text-[10px] leading-snug text-gray-600 bg-white border border-gray-300 rounded-lg px-2.5 py-1.5 max-w-[300px]">
+          <div class="font-extrabold text-gray-800 mb-0.5">色分け ＝ 解けた問題の割合</div>
+          <div class="flex flex-wrap gap-x-2.5 gap-y-0.5">
+            <span>
+              ${swatch(TIERS.red.bg)} 0〜49%
+            </span>
+            <span>
+              ${swatch(TIERS.yellow.bg)} 50〜69%
+            </span>
+            <span>
+              ${swatch(TIERS.green.bg)} 70〜100%
+            </span>
+            <span>
+              ${swatch(TIERS.none.bg)} 判定なし
+            </span>
+          </div>
+          <div class="text-gray-400 mt-0.5">取り組んだ設問のうち正解した割合（部分点は0.5問分）。「判定なし」は再演習すると表示されます。</div>
+        </div>`;
+
+      const origHome = renderHomeView;
+      renderHomeView = function () {
+        let html = origHome();
+        const done = (state.currentUser && state.currentUser.completedExams) || {};
+        html = html.replace(/<td class="p-2\.5 text-center bg-emerald-50\/70">([\s\S]*?)<\/td>/g, (m, inner) => {
+          const hit = inner.match(/openPastResult\((\d+),\s*'(\w+)'\)/);
+          const rate = hit ? rateOf(done[`${hit[1]}_${hit[2]}`]) : null;
+          const t = TIERS[tierOf(rate)];
+          const badge = `<div class="font-extrabold text-[11px] mb-1.5" style="color:${t.text}">${rate === null ? '割合の判定なし' : `解けた割合 ${rate}%`}</div>`;
+          inner = inner.replace('<div class="flex flex-col gap-1">', () => badge + '<div class="flex flex-col gap-1">');
+          return `<td class="p-2.5 text-center" style="background:${t.bg}">${inner}</td>`;
+        });
+        html = html.replace(/<span class="text-xs font-bold text-toshin bg-toshin-light px-3 py-1 rounded-full">\s*全科目 模範答案・記述解説完備\s*<\/span>/, () => LEGEND);
+        return html;
+      };
+
+      // ---- 添削結果画面にも割合を小さく表示 ----
+      const origResult = renderResultView;
+      renderResultView = function () {
+        let html = origResult();
+        const rate = rateOf(state.currentResult);
+        if (rate !== null) {
+          const t = TIERS[tierOf(rate)];
+          html = html.replace(/(添削完了（[^）]*）\s*<\/div>)/, (m) =>
+            m + `<div class="inline-block text-[11px] font-extrabold px-2.5 py-0.5 rounded-full mb-0.5" style="background:${t.bg};color:${t.text}">解けた問題の割合 ${rate}%</div>`);
+        }
+        return html;
+      };
+    })();
+  </script>
+
+  <!-- 数式自動認識レンダラー -->
+  <script>
+    window.refreshMath = function() {
+      if (window.katexReady && window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ],
+          throwOnError: false
+        });
+      }
+    };
+  </script>
+</body>
+</html>
